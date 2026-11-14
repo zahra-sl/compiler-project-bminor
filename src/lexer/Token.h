@@ -89,12 +89,14 @@ struct Token {
     SourceLocation location;
     std::int64_t integerValue = 0;
     std::string textValue;
+    bool hasError = false;
 
     std::size_t endOffset() const { return location.offset + lexeme.size(); }
     bool is(TokenKind expected) const { return kind == expected; }
 };
 
 inline constexpr std::size_t maxIdentifierLength = 256;
+inline constexpr std::size_t maxStringLength = 256;
 
 TokenCategory tokenCategory(TokenKind kind);
 std::string_view tokenKindName(TokenKind kind);

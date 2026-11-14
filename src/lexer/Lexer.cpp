@@ -105,6 +105,20 @@ void Lexer::advanceBy(std::size_t count) {
     }
 }
 
+bool Lexer::atLineEnd() const {
+    return peek() == '\n' || (peek() == '\r' && peek(1) == '\n');
+}
+
+void Lexer::appendCurrentCharacter(std::string& output) {
+    const std::size_t length = utf8::sequenceLength(peek());
+    output += static_cast<char>(peek());
+    advance();
+    for (std::size_t index = 1; index < length && !atEnd() && utf8::isContinuationByte(peek()); ++index) {
+        output += static_cast<char>(peek());
+        advance();
+    }
+}
+
 SourceLocation Lexer::currentLocation() const {
     SourceLocation location;
     location.file = source_.sharedName();
@@ -114,8 +128,9 @@ SourceLocation Lexer::currentLocation() const {
     return location;
 }
 
-void Lexer::reportError(const SourceLocation& location, std::string message) {
-    diagnostics_.report(DiagnosticKind::Lexical, location, std::move(message));
+void Lexer::reportError(Token& token, std::string message) {
+    token.hasError = true;
+    diagnostics_.report(DiagnosticKind::Lexical, token.location, std::move(message));
 }
 
 void Lexer::skipWhitespace() {
@@ -145,6 +160,18 @@ Token Lexer::nextToken() {
     if (isDigit(current)) {
         return scanIntegerLiteral(start);
     }
+    if (current == '/' && peek(1) == '/') {
+        return scanLineComment(start);
+    }
+    if (current == '/' && peek(1) == '*') {
+        return scanBlockComment(start);
+    }
+    if (current == '"') {
+        return scanStringLiteral(start);
+    }
+    if (current == '\'') {
+        return scanCharLiteral(start);
+    }
     if (std::optional<Token> fixed = scanOperatorOrDelimiter(start)) {
         return *fixed;
     }
@@ -171,9 +198,106 @@ Token Lexer::scanIdentifierOrKeyword(const SourceLocation& start) {
         return token;
     }
     if (token.lexeme.size() > maxIdentifierLength) {
-        reportError(start, "identifier is " + std::to_string(token.lexeme.size()) +
+        reportError(token, "identifier is " + std::to_string(token.lexeme.size()) +
                                " characters long, the limit is " + std::to_string(maxIdentifierLength));
     }
+    return token;
+}
+
+Token Lexer::scanLineComment(const SourceLocation& start) {
+    while (!atEnd() && !atLineEnd()) {
+        advance();
+    }
+    return finishToken(TokenKind::LineComment, start);
+}
+
+Token Lexer::scanBlockComment(const SourceLocation& start) {
+    advanceBy(2);
+    while (!atEnd()) {
+        if (peek() == '*' && peek(1) == '/') {
+            advanceBy(2);
+            return finishToken(TokenKind::BlockComment, start);
+        }
+        advance();
+    }
+    Token token = finishToken(TokenKind::BlockComment, start);
+    reportError(token, "unterminated block comment, the closing '*/' is missing");
+    return token;
+}
+
+Lexer::QuotedResult Lexer::readQuotedContent(char quote, std::string& decoded, std::size_t& characterCount) {
+    advance();
+    while (true) {
+        if (atEnd() || atLineEnd()) {
+            return QuotedResult::Unterminated;
+        }
+        const unsigned char current = peek();
+        if (current == static_cast<unsigned char>(quote)) {
+            advance();
+            return QuotedResult::Closed;
+        }
+        if (current == '\\') {
+            advance();
+            if (atEnd() || atLineEnd()) {
+                return QuotedResult::Unterminated;
+            }
+            if (peek() == 'n') {
+                decoded += '\n';
+                advance();
+            } else if (peek() == '0') {
+                decoded += '\0';
+                advance();
+            } else {
+                appendCurrentCharacter(decoded);
+            }
+        } else {
+            appendCurrentCharacter(decoded);
+        }
+        ++characterCount;
+    }
+}
+
+Token Lexer::scanStringLiteral(const SourceLocation& start) {
+    std::string decoded;
+    std::size_t characterCount = 0;
+    if (readQuotedContent('"', decoded, characterCount) == QuotedResult::Unterminated) {
+        Token token = finishToken(TokenKind::Invalid, start);
+        reportError(token, "unterminated string literal, the closing '\"' is missing on this line");
+        return token;
+    }
+    Token token = finishToken(TokenKind::StringLiteral, start);
+    token.textValue = std::move(decoded);
+    if (characterCount > maxStringLength) {
+        reportError(token, "string literal is " + std::to_string(characterCount) +
+                               " characters long, the limit is " + std::to_string(maxStringLength));
+    }
+    return token;
+}
+
+Token Lexer::scanCharLiteral(const SourceLocation& start) {
+    std::string decoded;
+    std::size_t characterCount = 0;
+    const QuotedResult result = readQuotedContent('\'', decoded, characterCount);
+    Token token = finishToken(TokenKind::Invalid, start);
+    if (result == QuotedResult::Unterminated) {
+        reportError(token, "unterminated character literal, the closing quote is missing on this line");
+        return token;
+    }
+    if (characterCount == 0) {
+        reportError(token, "empty character literal");
+        return token;
+    }
+    if (characterCount > 1) {
+        reportError(token, "character literal must contain exactly one character");
+        return token;
+    }
+    if (static_cast<unsigned char>(decoded[0]) >= 0x80) {
+        reportError(token, "character literal must be a single ASCII character");
+        return token;
+    }
+    token.kind = TokenKind::CharLiteral;
+    token.textValue = decoded;
+    token.integerValue = static_cast<unsigned char>(decoded[0]);
     return token;
 }
 
@@ -193,7 +317,7 @@ Token Lexer::scanIntegerLiteral(const SourceLocation& start) {
     }
     Token token = finishToken(TokenKind::IntegerLiteral, start);
     if (overflow) {
-        reportError(start, "integer literal " + token.lexeme + " is too large for a 64-bit signed integer");
+        reportError(token, "integer literal " + token.lexeme + " is too large for a 64-bit signed integer");
         token.integerValue = std::numeric_limits<std::int64_t>::max();
     } else {
         token.integerValue = static_cast<std::int64_t>(value);
@@ -226,7 +350,7 @@ Token Lexer::scanInvalidCharacter(const SourceLocation& start) {
     } else if (lead == '|') {
         message += ", B-Minor uses '||' for logical or";
     }
-    reportError(start, message);
+    reportError(token, message);
     return token;
 }
 

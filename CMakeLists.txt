@@ -42,6 +42,7 @@ add_executable(bminor_tests
     tests/SourceFileTests.cpp
     tests/DiagnosticsTests.cpp
     tests/LexerTests.cpp
+    tests/LexerLiteralTests.cpp
     tests/ApplicationTests.cpp
 )
 target_link_libraries(bminor_tests PRIVATE bminor_core)
