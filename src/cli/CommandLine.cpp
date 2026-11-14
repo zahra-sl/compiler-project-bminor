@@ -1,0 +1,42 @@
+#include "cli/CommandLine.h"
+
+namespace bminor {
+
+CommandLineOptions parseCommandLine(const std::vector<std::string>& arguments) {
+    CommandLineOptions options;
+    bool helpRequested = false;
+    for (std::size_t index = 1; index < arguments.size(); ++index) {
+        const std::string& argument = arguments[index];
+        if (argument == "-h" || argument == "--help") {
+            helpRequested = true;
+        } else if (argument == "--tokens") {
+            options.command = Command::Tokens;
+        } else if (argument.size() > 1 && argument[0] == '-') {
+            options.errorMessage = "unknown option '" + argument + "'";
+            return options;
+        } else if (!options.inputPath.empty()) {
+            options.errorMessage = "only one input file is allowed";
+            return options;
+        } else {
+            options.inputPath = argument;
+        }
+    }
+    if (helpRequested) {
+        options.command = Command::Help;
+        return options;
+    }
+    if (options.inputPath.empty()) {
+        options.errorMessage = "no input file";
+    }
+    return options;
+}
+
+std::string usageText() {
+    return "usage: bminor [option] <source-file>\n"
+           "\n"
+           "options:\n"
+           "  --tokens      print the token stream with source locations\n"
+           "  -h, --help    show this help\n";
+}
+
+}

@@ -1,0 +1,114 @@
+#include "TestFramework.h"
+
+#include "cli/Application.h"
+#include "cli/CommandLine.h"
+
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+#include <string>
+#include <vector>
+
+using bminor::Command;
+using bminor::CommandLineOptions;
+
+namespace {
+
+class TemporarySource {
+public:
+    TemporarySource(const std::string& name, const std::string& content)
+        : path_(std::filesystem::temp_directory_path() / name) {
+        std::ofstream output(path_, std::ios::binary);
+        output << content;
+    }
+
+    ~TemporarySource() {
+        std::error_code ignored;
+        std::filesystem::remove(path_, ignored);
+    }
+
+    std::string path() const { return path_.u8string(); }
+
+private:
+    std::filesystem::path path_;
+};
+
+struct RunResult {
+    int exitCode;
+    std::string out;
+    std::string err;
+};
+
+RunResult run(const std::vector<std::string>& arguments) {
+    std::vector<std::string> full = {"bminor"};
+    full.insert(full.end(), arguments.begin(), arguments.end());
+    std::ostringstream out;
+    std::ostringstream err;
+    const int exitCode = bminor::runApplication(bminor::parseCommandLine(full), out, err);
+    return RunResult{exitCode, out.str(), err.str()};
+}
+
+bool hasLine(const std::string& text, const std::string& prefix, const std::string& suffix) {
+    std::istringstream lines(text);
+    std::string line;
+    while (std::getline(lines, line)) {
+        const bool startsWith = line.compare(0, prefix.size(), prefix) == 0;
+        const bool endsWith = line.size() >= suffix.size() &&
+                              line.compare(line.size() - suffix.size(), suffix.size(), suffix) == 0;
+        if (startsWith && endsWith) {
+            return true;
+        }
+    }
+    return false;
+}
+
+}
+
+TEST_CASE(command_line_parses_tokens_option_and_file) {
+    const CommandLineOptions options = bminor::parseCommandLine({"bminor", "--tokens", "a.bminor"});
+    CHECK(options.valid());
+    CHECK(options.command == Command::Tokens);
+    CHECK_EQ(options.inputPath, std::string("a.bminor"));
+}
+
+TEST_CASE(command_line_reports_usage_errors) {
+    CHECK(!bminor::parseCommandLine({"bminor"}).valid());
+    CHECK(!bminor::parseCommandLine({"bminor", "--bogus", "a.bminor"}).valid());
+    CHECK(!bminor::parseCommandLine({"bminor", "a.bminor", "b.bminor"}).valid());
+    CHECK(bminor::parseCommandLine({"bminor", "--help"}).command == Command::Help);
+}
+
+TEST_CASE(application_prints_tokens_with_locations) {
+    TemporarySource source("bminor_app_tokens.bminor", "x: integer = 5;\n");
+    const RunResult result = run({"--tokens", source.path()});
+    CHECK_EQ(result.exitCode, bminor::exitSuccess);
+    CHECK(result.err.empty());
+    CHECK(hasLine(result.out, source.path() + ":1:1 ", "IDENT(x)"));
+    CHECK(hasLine(result.out, source.path() + ":1:4 ", "KW(integer)"));
+    CHECK(hasLine(result.out, source.path() + ":1:14 ", "INT(5)"));
+    CHECK(hasLine(result.out, source.path() + ":2:1 ", "EOF"));
+}
+
+TEST_CASE(application_reports_lexical_errors_and_still_lists_tokens) {
+    TemporarySource source("bminor_app_invalid.bminor", "x: integer = 5@;\ny: integer = 10;\n");
+    const RunResult result = run({"--tokens", source.path()});
+    CHECK_EQ(result.exitCode, bminor::exitSourceErrors);
+    CHECK(result.out.find("INVALID('@')") != std::string::npos);
+    CHECK(result.out.find("INT(10)") != std::string::npos);
+    CHECK(result.err.find(":1:15: lexical error: invalid character '@'") != std::string::npos);
+    CHECK(result.err.find("1 lexical error, 0 syntax errors") != std::string::npos);
+}
+
+TEST_CASE(application_handles_help_and_bad_input) {
+    const RunResult help = run({"--help"});
+    CHECK_EQ(help.exitCode, bminor::exitSuccess);
+    CHECK(help.out.find("usage: bminor") != std::string::npos);
+
+    const RunResult missing = run({"--tokens", "no_such_file.bminor"});
+    CHECK_EQ(missing.exitCode, bminor::exitUsageError);
+    CHECK(missing.err.find("cannot open file") != std::string::npos);
+
+    const RunResult unknown = run({"--colour", "x.bminor"});
+    CHECK_EQ(unknown.exitCode, bminor::exitUsageError);
+    CHECK(unknown.err.find("unknown option '--colour'") != std::string::npos);
+}

@@ -13,6 +13,10 @@ endif()
 add_library(bminor_core STATIC
     src/common/SourceFile.cpp
     src/common/Diagnostics.cpp
+    src/lexer/Token.cpp
+    src/lexer/Lexer.cpp
+    src/cli/CommandLine.cpp
+    src/cli/Application.cpp
 )
 target_include_directories(bminor_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
@@ -37,6 +41,8 @@ add_executable(bminor_tests
     tests/TestFramework.cpp
     tests/SourceFileTests.cpp
     tests/DiagnosticsTests.cpp
+    tests/LexerTests.cpp
+    tests/ApplicationTests.cpp
 )
 target_link_libraries(bminor_tests PRIVATE bminor_core)
 target_include_directories(bminor_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
