@@ -104,6 +104,172 @@ ExprPtr Parser::parseStandaloneExpression() {
     }
 }
 
+std::unique_ptr<Program> Parser::parseProgram() {
+    SourceLocation location = current().location;
+    std::vector<DeclPtr> declarations;
+    try {
+        while (!atEnd()) {
+            declarations.push_back(parseDeclaration(Scope::Global));
+        }
+    } catch (const ParseError&) {
+    }
+    return std::make_unique<Program>(std::move(location), std::move(declarations));
+}
+
+DeclPtr Parser::parseDeclaration(Scope scope) {
+    if (!check(TokenKind::Identifier)) {
+        failAt(current(), "expected a declaration such as 'name: type;', got " + tokenForMessage(current()));
+    }
+    const Token& nameToken = advance();
+    const std::string name = nameToken.lexeme;
+    const SourceLocation nameLocation = nameToken.location;
+    expect(TokenKind::Colon, "after the name '" + name + "'");
+
+    if (check(TokenKind::KwFunction)) {
+        if (scope == Scope::Local) {
+            reportAt(current(), "function '" + name +
+                                    "' cannot be declared inside another function, functions are only allowed at global scope");
+        }
+        std::shared_ptr<FunctionType> type = parseFunctionType();
+        if (match(TokenKind::Semicolon)) {
+            return std::make_unique<FuncDecl>(nameLocation, name, std::move(type), nullptr);
+        }
+        if (!match(TokenKind::Assign)) {
+            failAt(current(), "expected ';' or '=' after the type of function '" + name + "', got " +
+                                  tokenForMessage(current()));
+        }
+        std::unique_ptr<BlockStmt> body = parseBlock("the body of function '" + name + "'");
+        return std::make_unique<FuncDecl>(nameLocation, name, std::move(type), std::move(body));
+    }
+
+    TypePtr type = parseValueType();
+    ExprPtr initializer;
+    if (match(TokenKind::Assign)) {
+        initializer = parseInitializer();
+    }
+    expect(TokenKind::Semicolon, "after the declaration of '" + name + "'");
+    return std::make_unique<VarDecl>(nameLocation, name, std::move(type), std::move(initializer));
+}
+
+TypePtr Parser::parseType() {
+    if (check(TokenKind::KwFunction)) {
+        return parseFunctionType();
+    }
+    return parseValueType();
+}
+
+TypePtr Parser::parseValueType() {
+    NestingGuard guard(*this);
+    const Token& token = current();
+    switch (token.kind) {
+    case TokenKind::KwInteger:
+        advance();
+        return std::make_shared<PrimitiveType>(token.location, PrimitiveKind::Integer);
+    case TokenKind::KwBoolean:
+        advance();
+        return std::make_shared<PrimitiveType>(token.location, PrimitiveKind::Boolean);
+    case TokenKind::KwChar:
+        advance();
+        return std::make_shared<PrimitiveType>(token.location, PrimitiveKind::Char);
+    case TokenKind::KwString:
+        advance();
+        return std::make_shared<PrimitiveType>(token.location, PrimitiveKind::String);
+    case TokenKind::KwVoid:
+        advance();
+        return std::make_shared<PrimitiveType>(token.location, PrimitiveKind::Void);
+    case TokenKind::KwArray: {
+        advance();
+        expect(TokenKind::LeftBracket, "after 'array'");
+        ExprPtr size;
+        if (!check(TokenKind::RightBracket)) {
+            size = parseExpression();
+        }
+        expect(TokenKind::RightBracket, "to close the array size");
+        TypePtr element = parseType();
+        return std::make_shared<ArrayType>(token.location, std::move(size), std::move(element));
+    }
+    default:
+        failAt(token, "expected a type such as 'integer' or 'array [5] integer', got " + tokenForMessage(token));
+    }
+}
+
+std::shared_ptr<FunctionType> Parser::parseFunctionType() {
+    NestingGuard guard(*this);
+    const SourceLocation location = expect(TokenKind::KwFunction, "").location;
+    TypePtr returnType = parseType();
+    expect(TokenKind::LeftParen, "to start the parameter list");
+    std::vector<std::unique_ptr<Param>> params;
+    if (!check(TokenKind::RightParen)) {
+        do {
+            params.push_back(parseParameter());
+        } while (match(TokenKind::Comma));
+    }
+    expect(TokenKind::RightParen, "to close the parameter list");
+    return std::make_shared<FunctionType>(location, std::move(returnType), std::move(params));
+}
+
+std::unique_ptr<Param> Parser::parseParameter() {
+    if (!check(TokenKind::Identifier)) {
+        failAt(current(), "expected a parameter such as 'x: integer', got " + tokenForMessage(current()));
+    }
+    const Token& nameToken = advance();
+    const std::string name = nameToken.lexeme;
+    const SourceLocation location = nameToken.location;
+    expect(TokenKind::Colon, "after the parameter name '" + name + "'");
+    TypePtr type = parseType();
+    return std::make_unique<Param>(location, name, std::move(type));
+}
+
+ExprPtr Parser::parseInitializer() {
+    if (check(TokenKind::LeftBrace)) {
+        return parseInitializerList();
+    }
+    return parseExpression();
+}
+
+ExprPtr Parser::parseInitializerList() {
+    NestingGuard guard(*this);
+    const SourceLocation location = advance().location;
+    std::vector<ExprPtr> elements;
+    if (!check(TokenKind::RightBrace)) {
+        do {
+            elements.push_back(parseInitializer());
+        } while (match(TokenKind::Comma));
+    }
+    expect(TokenKind::RightBrace, "to close the initializer list that starts at " + location.lineColumn());
+    return std::make_unique<InitializerList>(location, std::move(elements));
+}
+
+std::unique_ptr<BlockStmt> Parser::parseBlock(const std::string& purpose) {
+    const SourceLocation location = expect(TokenKind::LeftBrace, "to start " + purpose).location;
+    std::vector<StmtPtr> statements;
+    while (!check(TokenKind::RightBrace) && !atEnd()) {
+        statements.push_back(parseStatement());
+    }
+    expect(TokenKind::RightBrace, "to close " + purpose + " that starts at " + location.lineColumn());
+    return std::make_unique<BlockStmt>(location, std::move(statements));
+}
+
+StmtPtr Parser::parseStatement() {
+    NestingGuard guard(*this);
+    if (check(TokenKind::Identifier) && peek(1).kind == TokenKind::Colon) {
+        const SourceLocation location = current().location;
+        DeclPtr declaration = parseDeclaration(Scope::Local);
+        return std::make_unique<DeclStmt>(location, std::move(declaration));
+    }
+    if (check(TokenKind::LeftBrace)) {
+        return parseBlock("the block");
+    }
+    return parseExpressionStatement();
+}
+
+StmtPtr Parser::parseExpressionStatement() {
+    ExprPtr expression = parseExpression();
+    const SourceLocation location = expression->location;
+    expect(TokenKind::Semicolon, "after the expression");
+    return std::make_unique<ExprStmt>(location, std::move(expression));
+}
+
 ExprPtr Parser::parseExpression() {
     return parseAssignment();
 }

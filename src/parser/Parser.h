@@ -6,6 +6,7 @@
 
 #include <cstddef>
 #include <initializer_list>
+#include <memory>
 #include <string>
 #include <utility>
 #include <vector>
@@ -18,9 +19,14 @@ class Parser {
 public:
     Parser(const std::vector<Token>& tokens, Diagnostics& diagnostics);
 
+    std::unique_ptr<Program> parseProgram();
     ExprPtr parseStandaloneExpression();
 
 private:
+    enum class Scope {
+        Global,
+        Local
+    };
     class NestingGuard {
     public:
         explicit NestingGuard(Parser& parser);
@@ -45,6 +51,18 @@ private:
 
     void reportAt(const Token& token, const std::string& message);
     [[noreturn]] void failAt(const Token& token, const std::string& message);
+
+    DeclPtr parseDeclaration(Scope scope);
+    TypePtr parseType();
+    TypePtr parseValueType();
+    std::shared_ptr<FunctionType> parseFunctionType();
+    std::unique_ptr<Param> parseParameter();
+    ExprPtr parseInitializer();
+    ExprPtr parseInitializerList();
+
+    std::unique_ptr<BlockStmt> parseBlock(const std::string& purpose);
+    StmtPtr parseStatement();
+    StmtPtr parseExpressionStatement();
 
     ExprPtr parseExpression();
     ExprPtr parseAssignment();

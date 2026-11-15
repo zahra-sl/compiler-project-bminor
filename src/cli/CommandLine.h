@@ -7,7 +7,8 @@ namespace bminor {
 
 enum class Command {
     Help,
-    Tokens
+    Tokens,
+    Ast
 };
 
 struct CommandLineOptions {

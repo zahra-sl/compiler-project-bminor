@@ -99,6 +99,26 @@ TEST_CASE(application_reports_lexical_errors_and_still_lists_tokens) {
     CHECK(result.err.find("1 lexical error, 0 syntax errors") != std::string::npos);
 }
 
+TEST_CASE(application_prints_ast) {
+    TemporarySource source("bminor_app_ast.bminor", "x: integer = 5;\n");
+    const RunResult result = run({"--ast", source.path()});
+    CHECK_EQ(result.exitCode, bminor::exitSuccess);
+    CHECK(result.err.empty());
+    CHECK_EQ(result.out, std::string("Program(loc=1:1)\n"
+                                     "  declarations[0]: VarDecl(name='x', loc=1:1)\n"
+                                     "    type: PrimitiveType(integer, loc=1:4)\n"
+                                     "    initializer: IntLiteral(value=5, loc=1:14)\n"));
+}
+
+TEST_CASE(application_ast_reports_syntax_errors) {
+    TemporarySource source("bminor_app_ast_error.bminor", "x: integer = ;\n");
+    const RunResult result = run({"--ast", source.path()});
+    CHECK_EQ(result.exitCode, bminor::exitSourceErrors);
+    CHECK(result.out.find("Program(") != std::string::npos);
+    CHECK(result.err.find(":1:14: syntax error: expected expression, got ';'") != std::string::npos);
+    CHECK(result.err.find("0 lexical errors, 1 syntax error") != std::string::npos);
+}
+
 TEST_CASE(application_handles_help_and_bad_input) {
     const RunResult help = run({"--help"});
     CHECK_EQ(help.exitCode, bminor::exitSuccess);

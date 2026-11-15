@@ -1,7 +1,9 @@
 #include "cli/Application.h"
 
+#include "ast/AstPrinter.h"
 #include "common/Diagnostics.h"
 #include "common/SourceFile.h"
+#include "frontend/FrontEnd.h"
 #include "lexer/Lexer.h"
 
 #include <algorithm>
@@ -58,10 +60,16 @@ int runApplication(const CommandLineOptions& options, std::ostream& out, std::os
         return exitUsageError;
     }
 
-    Diagnostics diagnostics;
-    const std::vector<Token> tokens = tokenizeSource(*source, diagnostics);
-    printTokens(tokens, out);
-    return reportDiagnostics(diagnostics, *source, err);
+    if (options.command == Command::Tokens) {
+        Diagnostics diagnostics;
+        const std::vector<Token> tokens = tokenizeSource(*source, diagnostics);
+        printTokens(tokens, out);
+        return reportDiagnostics(diagnostics, *source, err);
+    }
+
+    const FrontEndResult result = runFrontEnd(*source);
+    printAst(*result.program, out);
+    return reportDiagnostics(result.diagnostics, *source, err);
 }
 
 }

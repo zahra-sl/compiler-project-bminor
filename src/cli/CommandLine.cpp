@@ -11,6 +11,8 @@ CommandLineOptions parseCommandLine(const std::vector<std::string>& arguments) {
             helpRequested = true;
         } else if (argument == "--tokens") {
             options.command = Command::Tokens;
+        } else if (argument == "--ast") {
+            options.command = Command::Ast;
         } else if (argument.size() > 1 && argument[0] == '-') {
             options.errorMessage = "unknown option '" + argument + "'";
             return options;
@@ -36,6 +38,7 @@ std::string usageText() {
            "\n"
            "options:\n"
            "  --tokens      print the token stream with source locations\n"
+           "  --ast         print the abstract syntax tree\n"
            "  -h, --help    show this help\n";
 }
 

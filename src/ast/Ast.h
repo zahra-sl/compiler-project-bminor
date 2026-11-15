@@ -291,11 +291,11 @@ struct VarDecl final : Decl {
 };
 
 struct DeclStmt final : Stmt {
-    DeclStmt(SourceLocation nodeLocation, std::unique_ptr<VarDecl> variable)
-        : Stmt(NodeKind::DeclStmt, std::move(nodeLocation)), decl(std::move(variable)) {}
+    DeclStmt(SourceLocation nodeLocation, DeclPtr declaration)
+        : Stmt(NodeKind::DeclStmt, std::move(nodeLocation)), decl(std::move(declaration)) {}
     void accept(AstVisitor& visitor) const override;
 
-    std::unique_ptr<VarDecl> decl;
+    DeclPtr decl;
 };
 
 struct ExprStmt final : Stmt {
