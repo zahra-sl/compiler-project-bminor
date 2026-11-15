@@ -15,6 +15,8 @@ add_library(bminor_core STATIC
     src/common/Diagnostics.cpp
     src/lexer/Token.cpp
     src/lexer/Lexer.cpp
+    src/ast/Ast.cpp
+    src/ast/AstPrinter.cpp
     src/cli/CommandLine.cpp
     src/cli/Application.cpp
 )
@@ -43,6 +45,7 @@ add_executable(bminor_tests
     tests/DiagnosticsTests.cpp
     tests/LexerTests.cpp
     tests/LexerLiteralTests.cpp
+    tests/AstTests.cpp
     tests/ApplicationTests.cpp
 )
 target_link_libraries(bminor_tests PRIVATE bminor_core)
