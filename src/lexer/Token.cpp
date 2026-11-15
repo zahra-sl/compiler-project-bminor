@@ -276,6 +276,29 @@ std::string describeToken(const Token& token) {
     return name + "(" + printableText(token.lexeme) + ")";
 }
 
+std::string tokenForMessage(const Token& token) {
+    switch (tokenCategory(token.kind)) {
+    case TokenCategory::EndOfFile:
+        return "end of file";
+    case TokenCategory::Identifier:
+        return "identifier '" + token.lexeme + "'";
+    case TokenCategory::IntegerLiteral:
+        return "integer literal " + token.lexeme;
+    case TokenCategory::StringLiteral:
+        return "string literal " + printableText(token.lexeme);
+    case TokenCategory::CharLiteral:
+        return "character literal " + printableText(token.lexeme);
+    case TokenCategory::Keyword:
+        return "keyword '" + token.lexeme + "'";
+    case TokenCategory::Comment:
+        return "comment";
+    case TokenCategory::Invalid:
+        return "invalid token '" + printableText(token.lexeme) + "'";
+    default:
+        return "'" + token.lexeme + "'";
+    }
+}
+
 std::string describeTokenStream(const std::vector<Token>& tokens) {
     std::string result;
     for (const Token& token : tokens) {

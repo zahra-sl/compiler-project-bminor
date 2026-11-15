@@ -1,0 +1,52 @@
+program              ::= { declaration } EOF ;
+
+declaration          ::= IDENTIFIER ':' declaration_rest ;
+declaration_rest     ::= function_type ( ';' | '=' block )
+                       | value_type [ '=' initializer ] ';' ;
+
+type                 ::= value_type | function_type ;
+value_type           ::= atomic_type | array_type ;
+atomic_type          ::= 'integer' | 'boolean' | 'char' | 'string' | 'void' ;
+array_type           ::= 'array' '[' [ expression ] ']' type ;
+function_type        ::= 'function' type '(' [ parameter_list ] ')' ;
+parameter_list       ::= parameter { ',' parameter } ;
+parameter            ::= IDENTIFIER ':' type ;
+
+initializer          ::= expression | initializer_list ;
+initializer_list     ::= '{' [ initializer { ',' initializer } ] '}' ;
+
+block                ::= '{' { statement } '}' ;
+statement            ::= local_declaration
+                       | block
+                       | if_statement
+                       | for_statement
+                       | print_statement
+                       | return_statement
+                       | expression_statement ;
+local_declaration    ::= IDENTIFIER ':' value_type [ '=' initializer ] ';' ;
+if_statement         ::= 'if' '(' expression ')' statement [ 'else' statement ] ;
+for_statement        ::= 'for' '(' [ expression ] ';' [ expression ] ';' [ expression ] ')' statement ;
+print_statement      ::= 'print' [ expression_list ] ';' ;
+return_statement     ::= 'return' [ expression ] ';' ;
+expression_statement ::= expression ';' ;
+
+expression_list      ::= expression { ',' expression } ;
+expression           ::= assignment ;
+assignment           ::= logical_or [ '=' assignment ] ;
+logical_or           ::= logical_and { '||' logical_and } ;
+logical_and          ::= equality { '&&' equality } ;
+equality             ::= relational { ( '==' | '!=' ) relational } ;
+relational           ::= additive { ( '<' | '<=' | '>' | '>=' ) additive } ;
+additive             ::= multiplicative { ( '+' | '-' ) multiplicative } ;
+multiplicative       ::= power { ( '*' | '/' | '%' ) power } ;
+power                ::= unary [ '^' power ] ;
+unary                ::= ( '-' | '!' ) unary | postfix ;
+postfix              ::= subscript { '++' | '--' } ;
+subscript            ::= primary { '[' expression ']' } ;
+primary              ::= IDENTIFIER [ '(' [ expression_list ] ')' ]
+                       | INTEGER_LITERAL
+                       | CHAR_LITERAL
+                       | STRING_LITERAL
+                       | 'true'
+                       | 'false'
+                       | '(' expression ')' ;

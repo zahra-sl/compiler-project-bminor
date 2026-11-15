@@ -17,6 +17,7 @@ add_library(bminor_core STATIC
     src/lexer/Lexer.cpp
     src/ast/Ast.cpp
     src/ast/AstPrinter.cpp
+    src/parser/Parser.cpp
     src/cli/CommandLine.cpp
     src/cli/Application.cpp
 )
@@ -46,9 +47,20 @@ add_executable(bminor_tests
     tests/LexerTests.cpp
     tests/LexerLiteralTests.cpp
     tests/AstTests.cpp
+    tests/ParserExpressionTests.cpp
     tests/ApplicationTests.cpp
 )
 target_link_libraries(bminor_tests PRIVATE bminor_core)
 target_include_directories(bminor_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+
+if(WIN32)
+    foreach(program bminor bminor_tests)
+        if(MSVC)
+            target_link_options(${program} PRIVATE /STACK:16777216)
+        else()
+            target_link_options(${program} PRIVATE -Wl,--stack,16777216)
+        endif()
+    endforeach()
+endif()
 
 add_test(NAME unit_tests COMMAND bminor_tests)

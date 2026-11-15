@@ -106,6 +106,7 @@ bool isComment(TokenKind kind);
 
 std::string printableText(std::string_view text);
 std::string describeToken(const Token& token);
+std::string tokenForMessage(const Token& token);
 std::string describeTokenStream(const std::vector<Token>& tokens);
 
 }
