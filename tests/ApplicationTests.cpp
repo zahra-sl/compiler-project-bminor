@@ -136,6 +136,16 @@ TEST_CASE(application_check_reports_all_errors_or_success) {
     CHECK(failure.err.find("1 lexical error, 2 syntax errors") != std::string::npos);
 }
 
+TEST_CASE(application_classify_lists_categories) {
+    TemporarySource source("bminor_app_classify.bminor", "f: function void () = { g(); }\n");
+    const RunResult result = run({"--classify", source.path()});
+    CHECK_EQ(result.exitCode, bminor::exitSuccess);
+    CHECK(hasLine(result.out, source.path() + ":1:1 ", "f"));
+    CHECK(result.out.find("fn decl") != std::string::npos);
+    CHECK(hasLine(result.out, source.path() + ":1:25 ", "g"));
+    CHECK(result.out.find("kw") != std::string::npos);
+}
+
 TEST_CASE(application_handles_help_and_bad_input) {
     const RunResult help = run({"--help"});
     CHECK_EQ(help.exitCode, bminor::exitSuccess);

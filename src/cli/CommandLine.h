@@ -9,7 +9,8 @@ enum class Command {
     Help,
     Tokens,
     Ast,
-    Check
+    Check,
+    Classify
 };
 
 struct CommandLineOptions {

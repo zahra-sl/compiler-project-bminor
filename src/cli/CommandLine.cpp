@@ -15,6 +15,8 @@ CommandLineOptions parseCommandLine(const std::vector<std::string>& arguments) {
             options.command = Command::Ast;
         } else if (argument == "--check") {
             options.command = Command::Check;
+        } else if (argument == "--classify") {
+            options.command = Command::Classify;
         } else if (argument.size() > 1 && argument[0] == '-') {
             options.errorMessage = "unknown option '" + argument + "'";
             return options;
@@ -42,6 +44,7 @@ std::string usageText() {
            "  --tokens      print the token stream with source locations\n"
            "  --ast         print the abstract syntax tree\n"
            "  --check       only report lexical and syntax errors\n"
+           "  --classify    print the highlighting category of every token\n"
            "  -h, --help    show this help\n";
 }
 

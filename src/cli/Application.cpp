@@ -4,6 +4,7 @@
 #include "common/Diagnostics.h"
 #include "common/SourceFile.h"
 #include "frontend/FrontEnd.h"
+#include "highlight/SemanticClassifier.h"
 #include "lexer/Lexer.h"
 
 #include <algorithm>
@@ -27,6 +28,25 @@ void printTokens(const std::vector<Token>& tokens, std::ostream& out) {
     for (const Token& token : tokens) {
         const std::string location = tokenLocationText(token);
         out << location << std::string(width - location.size() + 2, ' ') << describeToken(token) << '\n';
+    }
+}
+
+void printClassification(const std::vector<ClassifiedToken>& tokens, std::ostream& out) {
+    std::size_t width = 0;
+    for (const ClassifiedToken& token : tokens) {
+        width = std::max(width, token.location.fileName().size() + token.location.lineColumn().size() + 1);
+    }
+    for (const ClassifiedToken& token : tokens) {
+        const std::string location = token.location.fileName() + ":" + token.location.lineColumn();
+        std::string category(highlightCategoryName(token.category));
+        if (token.isDeclaration) {
+            category += " decl";
+        }
+        if (token.hasError) {
+            category += " error";
+        }
+        out << location << std::string(width - location.size() + 2, ' ') << category
+            << std::string(category.size() < 16 ? 16 - category.size() : 1, ' ') << printableText(token.lexeme) << '\n';
     }
 }
 
@@ -72,6 +92,10 @@ int runApplication(const CommandLineOptions& options, std::ostream& out, std::os
         if (result.diagnostics.empty()) {
             out << source->name() << ": no errors found\n";
         }
+        return reportDiagnostics(result.diagnostics, *source, err);
+    }
+    if (options.command == Command::Classify) {
+        printClassification(classifyTokens(result.tokens, *result.program, result.diagnostics), out);
         return reportDiagnostics(result.diagnostics, *source, err);
     }
     printAst(*result.program, out);
