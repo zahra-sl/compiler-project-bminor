@@ -43,14 +43,21 @@ private:
 
     const Token& peek(std::size_t ahead = 0) const;
     const Token& current() const { return peek(0); }
+    const Token& previous() const;
     bool check(TokenKind kind) const { return current().kind == kind; }
     bool atEnd() const { return check(TokenKind::EndOfFile); }
     const Token& advance();
     bool match(TokenKind kind);
     const Token& expect(TokenKind kind, const std::string& context);
+    bool canInsertMissing(TokenKind kind) const;
+    bool startsStatement() const;
 
     void reportAt(const Token& token, const std::string& message);
     [[noreturn]] void failAt(const Token& token, const std::string& message);
+
+    int unmatchedSince(std::size_t start, TokenKind open, TokenKind close) const;
+    void synchronizeDeclaration(std::size_t declarationStart);
+    void synchronizeStatement(std::size_t statementStart);
 
     DeclPtr parseDeclaration(Scope scope);
     TypePtr parseType();

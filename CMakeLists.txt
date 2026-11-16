@@ -51,6 +51,7 @@ add_executable(bminor_tests
     tests/ParserExpressionTests.cpp
     tests/ParserDeclarationTests.cpp
     tests/ParserStatementTests.cpp
+    tests/ParserRecoveryTests.cpp
     tests/ApplicationTests.cpp
 )
 target_link_libraries(bminor_tests PRIVATE bminor_core)

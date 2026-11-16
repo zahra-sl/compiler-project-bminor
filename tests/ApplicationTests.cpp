@@ -119,6 +119,23 @@ TEST_CASE(application_ast_reports_syntax_errors) {
     CHECK(result.err.find("0 lexical errors, 1 syntax error") != std::string::npos);
 }
 
+TEST_CASE(application_check_reports_all_errors_or_success) {
+    TemporarySource good("bminor_app_check_ok.bminor", "main: function integer () = { return 0; }\n");
+    const RunResult success = run({"--check", good.path()});
+    CHECK_EQ(success.exitCode, bminor::exitSuccess);
+    CHECK(success.out.find("no errors found") != std::string::npos);
+    CHECK(success.err.empty());
+
+    TemporarySource bad("bminor_app_check_bad.bminor", "x: integer = ;\ny: integer = 1 +;\nz: integer = 2@;\n");
+    const RunResult failure = run({"--check", bad.path()});
+    CHECK_EQ(failure.exitCode, bminor::exitSourceErrors);
+    CHECK(failure.out.empty());
+    CHECK(failure.err.find(":1:14: syntax error") != std::string::npos);
+    CHECK(failure.err.find(":2:17: syntax error") != std::string::npos);
+    CHECK(failure.err.find(":3:15: lexical error") != std::string::npos);
+    CHECK(failure.err.find("1 lexical error, 2 syntax errors") != std::string::npos);
+}
+
 TEST_CASE(application_handles_help_and_bad_input) {
     const RunResult help = run({"--help"});
     CHECK_EQ(help.exitCode, bminor::exitSuccess);

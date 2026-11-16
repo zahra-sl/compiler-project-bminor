@@ -13,6 +13,8 @@ CommandLineOptions parseCommandLine(const std::vector<std::string>& arguments) {
             options.command = Command::Tokens;
         } else if (argument == "--ast") {
             options.command = Command::Ast;
+        } else if (argument == "--check") {
+            options.command = Command::Check;
         } else if (argument.size() > 1 && argument[0] == '-') {
             options.errorMessage = "unknown option '" + argument + "'";
             return options;
@@ -39,6 +41,7 @@ std::string usageText() {
            "options:\n"
            "  --tokens      print the token stream with source locations\n"
            "  --ast         print the abstract syntax tree\n"
+           "  --check       only report lexical and syntax errors\n"
            "  -h, --help    show this help\n";
 }
 

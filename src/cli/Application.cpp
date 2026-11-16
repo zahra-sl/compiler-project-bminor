@@ -68,6 +68,12 @@ int runApplication(const CommandLineOptions& options, std::ostream& out, std::os
     }
 
     const FrontEndResult result = runFrontEnd(*source);
+    if (options.command == Command::Check) {
+        if (result.diagnostics.empty()) {
+            out << source->name() << ": no errors found\n";
+        }
+        return reportDiagnostics(result.diagnostics, *source, err);
+    }
     printAst(*result.program, out);
     return reportDiagnostics(result.diagnostics, *source, err);
 }

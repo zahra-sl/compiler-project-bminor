@@ -10,6 +10,14 @@ namespace {
 struct ParseError {
 };
 
+struct NestingLimitExceeded {
+};
+
+bool isStatementKeyword(TokenKind kind) {
+    return kind == TokenKind::KwIf || kind == TokenKind::KwFor || kind == TokenKind::KwWhile ||
+           kind == TokenKind::KwPrint || kind == TokenKind::KwReturn;
+}
+
 bool isAssignable(const Expr& expression) {
     return expression.kind == NodeKind::Identifier || expression.kind == NodeKind::IndexExpr;
 }
@@ -23,8 +31,9 @@ std::string quoted(TokenKind kind) {
 Parser::NestingGuard::NestingGuard(Parser& parser) : parser_(parser) {
     if (++parser_.nestingDepth_ > maxNestingDepth) {
         --parser_.nestingDepth_;
-        parser_.failAt(parser_.current(), "code is nested too deeply, the limit is " + std::to_string(maxNestingDepth) +
-                                              " levels");
+        parser_.reportAt(parser_.current(), "code is nested too deeply, the limit is " +
+                                                std::to_string(maxNestingDepth) + " levels, parsing stops here");
+        throw NestingLimitExceeded{};
     }
 }
 
@@ -34,7 +43,16 @@ Parser::NestingGuard::~NestingGuard() {
 
 Parser::Parser(const std::vector<Token>& tokens, Diagnostics& diagnostics) : diagnostics_(diagnostics) {
     for (const Token& token : tokens) {
-        if (isComment(token.kind) || token.kind == TokenKind::Invalid || token.kind == TokenKind::EndOfFile) {
+        if (isComment(token.kind) || token.kind == TokenKind::EndOfFile) {
+            continue;
+        }
+        if (token.kind == TokenKind::Invalid) {
+            if (token.lexeme.empty() || (token.lexeme[0] != '"' && token.lexeme[0] != '\'')) {
+                continue;
+            }
+            Token repaired = token;
+            repaired.kind = token.lexeme[0] == '"' ? TokenKind::StringLiteral : TokenKind::CharLiteral;
+            tokens_.push_back(repaired);
             continue;
         }
         tokens_.push_back(token);
@@ -60,6 +78,10 @@ const Token& Parser::advance() {
     return token;
 }
 
+const Token& Parser::previous() const {
+    return position_ > 0 ? tokens_[position_ - 1] : tokens_.front();
+}
+
 bool Parser::match(TokenKind kind) {
     if (!check(kind)) {
         return false;
@@ -76,7 +98,120 @@ const Token& Parser::expect(TokenKind kind, const std::string& context) {
     if (!context.empty()) {
         message += " " + context;
     }
-    failAt(current(), message + ", got " + tokenForMessage(current()));
+    message += ", got " + tokenForMessage(current());
+    if (canInsertMissing(kind)) {
+        if (!previous().hasError) {
+            reportAt(current(), message);
+        }
+        return previous();
+    }
+    failAt(current(), message);
+}
+
+bool Parser::canInsertMissing(TokenKind kind) const {
+    if (position_ == 0) {
+        return false;
+    }
+    const TokenKind next = current().kind;
+    switch (kind) {
+    case TokenKind::Semicolon:
+        return next == TokenKind::RightBrace || next == TokenKind::EndOfFile ||
+               current().location.line > previous().location.line;
+    case TokenKind::RightParen:
+        return next == TokenKind::LeftBrace || next == TokenKind::Semicolon || next == TokenKind::RightBrace ||
+               isStatementKeyword(next);
+    case TokenKind::RightBracket:
+        return next == TokenKind::Semicolon || next == TokenKind::RightParen || next == TokenKind::RightBrace ||
+               next == TokenKind::Comma;
+    default:
+        return false;
+    }
+}
+
+bool Parser::startsStatement() const {
+    return isStatementKeyword(current().kind) || check(TokenKind::LeftBrace) ||
+           (check(TokenKind::Identifier) && peek(1).kind == TokenKind::Colon);
+}
+
+int Parser::unmatchedSince(std::size_t start, TokenKind open, TokenKind close) const {
+    int unmatched = 0;
+    for (std::size_t index = start; index < position_ && index < tokens_.size(); ++index) {
+        if (tokens_[index].kind == open) {
+            ++unmatched;
+        } else if (tokens_[index].kind == close && unmatched > 0) {
+            --unmatched;
+        }
+    }
+    return unmatched;
+}
+
+void Parser::synchronizeDeclaration(std::size_t declarationStart) {
+    int depth = unmatchedSince(declarationStart, TokenKind::LeftBrace, TokenKind::RightBrace);
+    int openParentheses = unmatchedSince(declarationStart, TokenKind::LeftParen, TokenKind::RightParen);
+    while (!atEnd()) {
+        if (openParentheses > 0) {
+            if (check(TokenKind::LeftBrace) || check(TokenKind::Semicolon)) {
+                openParentheses = 0;
+                continue;
+            }
+            if (check(TokenKind::LeftParen)) {
+                ++openParentheses;
+            } else if (check(TokenKind::RightParen)) {
+                --openParentheses;
+            }
+            advance();
+            continue;
+        }
+        if (check(TokenKind::LeftBrace)) {
+            ++depth;
+            advance();
+            continue;
+        }
+        if (check(TokenKind::RightBrace)) {
+            advance();
+            if (depth > 0) {
+                --depth;
+            }
+            if (depth == 0) {
+                match(TokenKind::Semicolon);
+                return;
+            }
+            continue;
+        }
+        if (depth == 0) {
+            if (check(TokenKind::Semicolon)) {
+                advance();
+                return;
+            }
+            if (check(TokenKind::Identifier) && peek(1).kind == TokenKind::Colon) {
+                return;
+            }
+        }
+        advance();
+    }
+}
+
+void Parser::synchronizeStatement(std::size_t statementStart) {
+    int depth = unmatchedSince(statementStart, TokenKind::LeftBrace, TokenKind::RightBrace);
+    while (!atEnd()) {
+        if (depth > 0) {
+            if (check(TokenKind::LeftBrace)) {
+                ++depth;
+            } else if (check(TokenKind::RightBrace)) {
+                --depth;
+            }
+            advance();
+            continue;
+        }
+        if (check(TokenKind::Semicolon)) {
+            advance();
+            return;
+        }
+        if (check(TokenKind::RightBrace) || startsStatement()) {
+            return;
+        }
+        advance();
+    }
 }
 
 void Parser::reportAt(const Token& token, const std::string& message) {
@@ -101,6 +236,8 @@ ExprPtr Parser::parseStandaloneExpression() {
         return expression;
     } catch (const ParseError&) {
         return nullptr;
+    } catch (const NestingLimitExceeded&) {
+        return nullptr;
     }
 }
 
@@ -109,9 +246,17 @@ std::unique_ptr<Program> Parser::parseProgram() {
     std::vector<DeclPtr> declarations;
     try {
         while (!atEnd()) {
-            declarations.push_back(parseDeclaration(Scope::Global));
+            const std::size_t start = position_;
+            try {
+                declarations.push_back(parseDeclaration(Scope::Global));
+            } catch (const ParseError&) {
+                synchronizeDeclaration(start);
+                if (position_ == start) {
+                    advance();
+                }
+            }
         }
-    } catch (const ParseError&) {
+    } catch (const NestingLimitExceeded&) {
     }
     return std::make_unique<Program>(std::move(location), std::move(declarations));
 }
@@ -244,7 +389,15 @@ std::unique_ptr<BlockStmt> Parser::parseBlock(const std::string& purpose) {
     const SourceLocation location = expect(TokenKind::LeftBrace, "to start " + purpose).location;
     std::vector<StmtPtr> statements;
     while (!check(TokenKind::RightBrace) && !atEnd()) {
-        statements.push_back(parseStatement());
+        const std::size_t start = position_;
+        try {
+            statements.push_back(parseStatement());
+        } catch (const ParseError&) {
+            synchronizeStatement(start);
+            if (position_ == start && !check(TokenKind::RightBrace)) {
+                advance();
+            }
+        }
     }
     expect(TokenKind::RightBrace, "to close " + purpose + " that starts at " + location.lineColumn());
     return std::make_unique<BlockStmt>(location, std::move(statements));
