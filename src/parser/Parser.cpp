@@ -257,10 +257,87 @@ StmtPtr Parser::parseStatement() {
         DeclPtr declaration = parseDeclaration(Scope::Local);
         return std::make_unique<DeclStmt>(location, std::move(declaration));
     }
-    if (check(TokenKind::LeftBrace)) {
+    switch (current().kind) {
+    case TokenKind::LeftBrace:
         return parseBlock("the block");
+    case TokenKind::KwIf:
+        return parseIfStatement();
+    case TokenKind::KwFor:
+        return parseForStatement();
+    case TokenKind::KwWhile:
+        return parseWhileAsError();
+    case TokenKind::KwPrint:
+        return parsePrintStatement();
+    case TokenKind::KwReturn:
+        return parseReturnStatement();
+    case TokenKind::KwElse:
+        failAt(current(), "'else' without a matching 'if'");
+    default:
+        return parseExpressionStatement();
     }
-    return parseExpressionStatement();
+}
+
+StmtPtr Parser::parseIfStatement() {
+    const SourceLocation location = advance().location;
+    expect(TokenKind::LeftParen, "after 'if'");
+    ExprPtr condition = parseExpression();
+    expect(TokenKind::RightParen, "after the if condition");
+    StmtPtr thenBranch = parseStatement();
+    StmtPtr elseBranch;
+    if (match(TokenKind::KwElse)) {
+        elseBranch = parseStatement();
+    }
+    return std::make_unique<IfStmt>(location, std::move(condition), std::move(thenBranch), std::move(elseBranch));
+}
+
+StmtPtr Parser::parseForStatement() {
+    const SourceLocation location = advance().location;
+    expect(TokenKind::LeftParen, "after 'for'");
+    ExprPtr init;
+    if (!check(TokenKind::Semicolon)) {
+        init = parseExpression();
+    }
+    expect(TokenKind::Semicolon, "after the for initializer");
+    ExprPtr condition;
+    if (!check(TokenKind::Semicolon)) {
+        condition = parseExpression();
+    }
+    expect(TokenKind::Semicolon, "after the for condition");
+    ExprPtr step;
+    if (!check(TokenKind::RightParen)) {
+        step = parseExpression();
+    }
+    expect(TokenKind::RightParen, "to close the for header");
+    StmtPtr body = parseStatement();
+    return std::make_unique<ForStmt>(location, std::move(init), std::move(condition), std::move(step), std::move(body));
+}
+
+StmtPtr Parser::parseWhileAsError() {
+    const Token& keyword = advance();
+    const SourceLocation location = keyword.location;
+    reportAt(keyword, "B-Minor has no while statement, write the loop as 'for ( ; condition ; )' instead");
+    expect(TokenKind::LeftParen, "after 'while'");
+    ExprPtr condition = parseExpression();
+    expect(TokenKind::RightParen, "after the while condition");
+    StmtPtr body = parseStatement();
+    return std::make_unique<ForStmt>(location, nullptr, std::move(condition), nullptr, std::move(body));
+}
+
+StmtPtr Parser::parsePrintStatement() {
+    const SourceLocation location = advance().location;
+    std::vector<ExprPtr> values = parseExpressionList(TokenKind::Semicolon);
+    expect(TokenKind::Semicolon, "after the print statement");
+    return std::make_unique<PrintStmt>(location, std::move(values));
+}
+
+StmtPtr Parser::parseReturnStatement() {
+    const SourceLocation location = advance().location;
+    ExprPtr value;
+    if (!check(TokenKind::Semicolon)) {
+        value = parseExpression();
+    }
+    expect(TokenKind::Semicolon, "after the return statement");
+    return std::make_unique<ReturnStmt>(location, std::move(value));
 }
 
 StmtPtr Parser::parseExpressionStatement() {

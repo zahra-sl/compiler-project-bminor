@@ -62,6 +62,11 @@ private:
 
     std::unique_ptr<BlockStmt> parseBlock(const std::string& purpose);
     StmtPtr parseStatement();
+    StmtPtr parseIfStatement();
+    StmtPtr parseForStatement();
+    StmtPtr parseWhileAsError();
+    StmtPtr parsePrintStatement();
+    StmtPtr parseReturnStatement();
     StmtPtr parseExpressionStatement();
 
     ExprPtr parseExpression();
