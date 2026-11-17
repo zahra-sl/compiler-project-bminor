@@ -8,6 +8,7 @@ namespace bminor {
 enum class Command {
     Help,
     Ansi,
+    Html,
     Tokens,
     Ast,
     Check,
@@ -17,6 +18,7 @@ enum class Command {
 struct CommandLineOptions {
     Command command = Command::Ansi;
     std::string inputPath;
+    std::string outputPath;
     std::string errorMessage;
 
     bool valid() const { return errorMessage.empty(); }

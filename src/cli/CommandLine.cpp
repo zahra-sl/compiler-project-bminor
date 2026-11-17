@@ -11,6 +11,8 @@ CommandLineOptions parseCommandLine(const std::vector<std::string>& arguments) {
             helpRequested = true;
         } else if (argument == "--ansi") {
             options.command = Command::Ansi;
+        } else if (argument == "--html") {
+            options.command = Command::Html;
         } else if (argument == "--tokens") {
             options.command = Command::Tokens;
         } else if (argument == "--ast") {
@@ -19,6 +21,12 @@ CommandLineOptions parseCommandLine(const std::vector<std::string>& arguments) {
             options.command = Command::Check;
         } else if (argument == "--classify") {
             options.command = Command::Classify;
+        } else if (argument == "-o" || argument == "--output") {
+            if (index + 1 >= arguments.size()) {
+                options.errorMessage = "option '" + argument + "' needs a file name";
+                return options;
+            }
+            options.outputPath = arguments[++index];
         } else if (argument.size() > 1 && argument[0] == '-') {
             options.errorMessage = "unknown option '" + argument + "'";
             return options;
@@ -40,15 +48,17 @@ CommandLineOptions parseCommandLine(const std::vector<std::string>& arguments) {
 }
 
 std::string usageText() {
-    return "usage: bminor [option] <source-file>\n"
+    return "usage: bminor [option] <source-file> [-o <output-file>]\n"
            "\n"
            "options:\n"
-           "  --ansi        print the source with ANSI colors (default)\n"
-           "  --tokens      print the token stream with source locations\n"
-           "  --ast         print the abstract syntax tree\n"
-           "  --check       only report lexical and syntax errors\n"
-           "  --classify    print the highlighting category of every token\n"
-           "  -h, --help    show this help\n";
+           "  --ansi           print the source with ANSI colors (default)\n"
+           "  --html           write a standalone HTML page with the highlighted source\n"
+           "  --tokens         print the token stream with source locations\n"
+           "  --ast            print the abstract syntax tree\n"
+           "  --check          only report lexical and syntax errors\n"
+           "  --classify       print the highlighting category of every token\n"
+           "  -o, --output F   write the result to file F instead of the terminal\n"
+           "  -h, --help       show this help\n";
 }
 
 }

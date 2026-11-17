@@ -165,6 +165,26 @@ TEST_CASE(application_ansi_is_default_and_keeps_source_text) {
     CHECK_EQ(plain, content);
 }
 
+TEST_CASE(application_writes_html_file) {
+    TemporarySource source("bminor_app_html.bminor", "main: function integer () = { return 0; }\n");
+    const std::filesystem::path output = std::filesystem::temp_directory_path() / "bminor_app_html_output.html";
+    std::filesystem::remove(output);
+    const RunResult result = run({"--html", source.path(), "-o", output.u8string()});
+    CHECK_EQ(result.exitCode, bminor::exitSuccess);
+    CHECK(result.out.find("wrote ") != std::string::npos);
+    REQUIRE(std::filesystem::exists(output));
+    std::ifstream file(output, std::ios::binary);
+    const std::string html((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+    file.close();
+    CHECK(html.rfind("<!DOCTYPE html>", 0) == 0);
+    CHECK(html.find("<span class=\"fn decl\">main</span>") != std::string::npos);
+    std::filesystem::remove(output);
+
+    const RunResult missingName = run({"--html", source.path(), "-o"});
+    CHECK_EQ(missingName.exitCode, bminor::exitUsageError);
+    CHECK(missingName.err.find("needs a file name") != std::string::npos);
+}
+
 TEST_CASE(application_handles_help_and_bad_input) {
     const RunResult help = run({"--help"});
     CHECK_EQ(help.exitCode, bminor::exitSuccess);

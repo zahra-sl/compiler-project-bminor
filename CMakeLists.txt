@@ -21,6 +21,7 @@ add_library(bminor_core STATIC
     src/frontend/FrontEnd.cpp
     src/highlight/SemanticClassifier.cpp
     src/highlight/AnsiRenderer.cpp
+    src/highlight/HtmlRenderer.cpp
     src/cli/CommandLine.cpp
     src/cli/Application.cpp
 )
@@ -56,6 +57,7 @@ add_executable(bminor_tests
     tests/ParserRecoveryTests.cpp
     tests/ClassifierTests.cpp
     tests/AnsiRendererTests.cpp
+    tests/HtmlRendererTests.cpp
     tests/ApplicationTests.cpp
 )
 target_link_libraries(bminor_tests PRIVATE bminor_core)

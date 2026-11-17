@@ -5,11 +5,15 @@
 #include "common/SourceFile.h"
 #include "frontend/FrontEnd.h"
 #include "highlight/AnsiRenderer.h"
+#include "highlight/HtmlRenderer.h"
 #include "highlight/SemanticClassifier.h"
 #include "lexer/Lexer.h"
 
 #include <algorithm>
+#include <filesystem>
+#include <fstream>
 #include <ostream>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -62,6 +66,47 @@ int reportDiagnostics(const Diagnostics& diagnostics, const SourceFile& source, 
     return exitSourceErrors;
 }
 
+int produceOutput(Command command, const SourceFile& source, std::ostream& out, std::ostream& err) {
+    if (command == Command::Tokens) {
+        Diagnostics diagnostics;
+        const std::vector<Token> tokens = tokenizeSource(source, diagnostics);
+        printTokens(tokens, out);
+        return reportDiagnostics(diagnostics, source, err);
+    }
+
+    const FrontEndResult result = runFrontEnd(source);
+    switch (command) {
+    case Command::Check:
+        if (result.diagnostics.empty()) {
+            out << source.name() << ": no errors found\n";
+        }
+        break;
+    case Command::Ansi:
+        out << renderAnsi(source.text(), classifyTokens(result.tokens, *result.program, result.diagnostics));
+        break;
+    case Command::Html:
+        out << renderHtml(source.text(), classifyTokens(result.tokens, *result.program, result.diagnostics),
+                          source.name(), result.diagnostics.sorted());
+        break;
+    case Command::Classify:
+        printClassification(classifyTokens(result.tokens, *result.program, result.diagnostics), out);
+        break;
+    default:
+        printAst(*result.program, out);
+        break;
+    }
+    return reportDiagnostics(result.diagnostics, source, err);
+}
+
+bool writeFile(const std::string& utf8Path, const std::string& content) {
+    std::ofstream file(std::filesystem::u8path(utf8Path), std::ios::out | std::ios::binary | std::ios::trunc);
+    if (!file) {
+        return false;
+    }
+    file << content;
+    return static_cast<bool>(file);
+}
+
 }
 
 int runApplication(const CommandLineOptions& options, std::ostream& out, std::ostream& err) {
@@ -81,30 +126,18 @@ int runApplication(const CommandLineOptions& options, std::ostream& out, std::os
         return exitUsageError;
     }
 
-    if (options.command == Command::Tokens) {
-        Diagnostics diagnostics;
-        const std::vector<Token> tokens = tokenizeSource(*source, diagnostics);
-        printTokens(tokens, out);
-        return reportDiagnostics(diagnostics, *source, err);
+    if (options.outputPath.empty()) {
+        return produceOutput(options.command, *source, out, err);
     }
 
-    const FrontEndResult result = runFrontEnd(*source);
-    if (options.command == Command::Check) {
-        if (result.diagnostics.empty()) {
-            out << source->name() << ": no errors found\n";
-        }
-        return reportDiagnostics(result.diagnostics, *source, err);
+    std::ostringstream produced;
+    const int status = produceOutput(options.command, *source, produced, err);
+    if (!writeFile(options.outputPath, produced.str())) {
+        err << "bminor: error: cannot write file '" << options.outputPath << "'\n";
+        return exitUsageError;
     }
-    if (options.command == Command::Ansi) {
-        out << renderAnsi(source->text(), classifyTokens(result.tokens, *result.program, result.diagnostics));
-        return reportDiagnostics(result.diagnostics, *source, err);
-    }
-    if (options.command == Command::Classify) {
-        printClassification(classifyTokens(result.tokens, *result.program, result.diagnostics), out);
-        return reportDiagnostics(result.diagnostics, *source, err);
-    }
-    printAst(*result.program, out);
-    return reportDiagnostics(result.diagnostics, *source, err);
+    out << "wrote " << options.outputPath << '\n';
+    return status;
 }
 
 }
