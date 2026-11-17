@@ -9,6 +9,8 @@ CommandLineOptions parseCommandLine(const std::vector<std::string>& arguments) {
         const std::string& argument = arguments[index];
         if (argument == "-h" || argument == "--help") {
             helpRequested = true;
+        } else if (argument == "--ansi") {
+            options.command = Command::Ansi;
         } else if (argument == "--tokens") {
             options.command = Command::Tokens;
         } else if (argument == "--ast") {
@@ -41,6 +43,7 @@ std::string usageText() {
     return "usage: bminor [option] <source-file>\n"
            "\n"
            "options:\n"
+           "  --ansi        print the source with ANSI colors (default)\n"
            "  --tokens      print the token stream with source locations\n"
            "  --ast         print the abstract syntax tree\n"
            "  --check       only report lexical and syntax errors\n"

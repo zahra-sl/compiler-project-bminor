@@ -6,7 +6,15 @@
 #endif
 #include <windows.h>
 #include <shellapi.h>
+#ifndef ENABLE_VIRTUAL_TERMINAL_PROCESSING
+#define ENABLE_VIRTUAL_TERMINAL_PROCESSING 0x0004
 #endif
+#include <fcntl.h>
+#include <io.h>
+#include <cstdio>
+#endif
+
+#include <initializer_list>
 
 namespace bminor {
 
@@ -45,7 +53,16 @@ std::vector<std::string> collectProgramArguments(int argc, char** argv) {
 
 void prepareConsoleOutput() {
 #ifdef _WIN32
+    _setmode(_fileno(stdout), _O_BINARY);
+    _setmode(_fileno(stderr), _O_BINARY);
     SetConsoleOutputCP(CP_UTF8);
+    for (DWORD stream : {STD_OUTPUT_HANDLE, STD_ERROR_HANDLE}) {
+        HANDLE handle = GetStdHandle(stream);
+        DWORD mode = 0;
+        if (handle != INVALID_HANDLE_VALUE && GetConsoleMode(handle, &mode)) {
+            SetConsoleMode(handle, mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING);
+        }
+    }
 #endif
 }
 

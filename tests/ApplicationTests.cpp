@@ -146,6 +146,25 @@ TEST_CASE(application_classify_lists_categories) {
     CHECK(result.out.find("kw") != std::string::npos);
 }
 
+TEST_CASE(application_ansi_is_default_and_keeps_source_text) {
+    const std::string content = "main: function integer () = {\n    return 0;\n}\n";
+    TemporarySource source("bminor_app_ansi.bminor", content);
+    const RunResult explicitAnsi = run({"--ansi", source.path()});
+    const RunResult byDefault = run({source.path()});
+    CHECK_EQ(explicitAnsi.exitCode, bminor::exitSuccess);
+    CHECK_EQ(explicitAnsi.out, byDefault.out);
+    CHECK(explicitAnsi.out.find("\x1b[1;34mreturn\x1b[0m") != std::string::npos);
+    std::string plain;
+    for (std::size_t index = 0; index < explicitAnsi.out.size(); ++index) {
+        if (explicitAnsi.out[index] == '\x1b') {
+            index = explicitAnsi.out.find('m', index);
+            continue;
+        }
+        plain += explicitAnsi.out[index];
+    }
+    CHECK_EQ(plain, content);
+}
+
 TEST_CASE(application_handles_help_and_bad_input) {
     const RunResult help = run({"--help"});
     CHECK_EQ(help.exitCode, bminor::exitSuccess);

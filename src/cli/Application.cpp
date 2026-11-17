@@ -4,6 +4,7 @@
 #include "common/Diagnostics.h"
 #include "common/SourceFile.h"
 #include "frontend/FrontEnd.h"
+#include "highlight/AnsiRenderer.h"
 #include "highlight/SemanticClassifier.h"
 #include "lexer/Lexer.h"
 
@@ -92,6 +93,10 @@ int runApplication(const CommandLineOptions& options, std::ostream& out, std::os
         if (result.diagnostics.empty()) {
             out << source->name() << ": no errors found\n";
         }
+        return reportDiagnostics(result.diagnostics, *source, err);
+    }
+    if (options.command == Command::Ansi) {
+        out << renderAnsi(source->text(), classifyTokens(result.tokens, *result.program, result.diagnostics));
         return reportDiagnostics(result.diagnostics, *source, err);
     }
     if (options.command == Command::Classify) {
