@@ -1,0 +1,9 @@
+x: integer = 5@;
+y: integer = 10;
+both: boolean = true & false;
+either: boolean = true | false;
+big: integer = 9223372036854775808;
+empty: char = '';
+pair: char = 'ab';
+open: string = "never closed;
+z: integer = 1 # 2;

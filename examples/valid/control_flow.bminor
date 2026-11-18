@@ -1,0 +1,42 @@
+classify: function void ( x: integer ) = {
+    if (x < 0) {
+        print "negative\n";
+    } else if (x == 0) {
+        print "zero\n";
+    } else {
+        print "positive\n";
+    }
+}
+
+nested: function integer ( a: boolean, b: boolean ) = {
+    if (a)
+        if (b) return 1;
+        else return 2;
+    return 3;
+}
+
+loops: function void ( limit: integer ) = {
+    i: integer = 0;
+    for (;;) {
+        if (i >= limit) return;
+        i++;
+    }
+}
+
+countdown: function void ( n: integer ) = {
+    for (; n > 0;) {
+        print n, " ";
+        n--;
+    }
+    print "\n";
+}
+
+main: function integer () = {
+    classify(-5);
+    classify(0);
+    classify(7);
+    print nested(true, false), "\n";
+    loops(3);
+    countdown(5);
+    return 0;
+}

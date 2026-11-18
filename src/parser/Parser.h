@@ -93,6 +93,7 @@ private:
     std::vector<ExprPtr> parseExpressionList(TokenKind terminator);
 
     std::vector<Token> tokens_;
+    std::vector<bool> followsDroppedToken_;
     std::size_t position_ = 0;
     Diagnostics& diagnostics_;
     int nestingDepth_ = 0;

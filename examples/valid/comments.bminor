@@ -1,0 +1,17 @@
+/* A C-style comment
+   that spans several lines */
+
+// A C++ style comment on its own line
+count: integer = 5; // trailing comment
+
+/* comments do not nest: /* this still ends here */
+answer: /* inside a declaration */ integer = 42;
+
+main: function integer () = {
+    message: string = "// not a comment /* either */";
+    a: integer;
+    a=5; // A C++ style comment
+    print message, a, answer; /**/ /***/
+    return 0;
+}
+// comment at the very end without a newline

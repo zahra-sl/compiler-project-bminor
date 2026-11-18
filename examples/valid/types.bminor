@@ -1,0 +1,24 @@
+x: integer;
+y: integer = 123;
+b: boolean = false;
+c: char = 'q';
+s: string = "hello world\n";
+
+newline: char = '\n';
+nul: char = '\0';
+quote: char = '\'';
+backslash: char = '\\';
+escaped: string = "tab\tquote\"backslash\\end";
+largest: integer = 9223372036854775807;
+
+writechar: function void ( c: char );
+
+main: function integer () = {
+    flag: boolean = true;
+    letter: char = 'a';
+    if (letter == 'a' && flag) {
+        writechar(letter);
+    }
+    print x, y, b, c, s;
+    return 0;
+}

@@ -1,0 +1,8 @@
+lexical_errors.bminor:1:15: lexical error: invalid character '@'
+lexical_errors.bminor:3:22: lexical error: invalid character '&', B-Minor uses '&&' for logical and
+lexical_errors.bminor:4:24: lexical error: invalid character '|', B-Minor uses '||' for logical or
+lexical_errors.bminor:5:16: lexical error: integer literal 9223372036854775808 is too large for a 64-bit signed integer
+lexical_errors.bminor:6:15: lexical error: empty character literal
+lexical_errors.bminor:7:14: lexical error: character literal must contain exactly one character
+lexical_errors.bminor:8:16: lexical error: unterminated string literal, the closing '"' is missing on this line
+lexical_errors.bminor:9:16: lexical error: invalid character '#'

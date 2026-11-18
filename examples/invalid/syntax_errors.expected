@@ -1,0 +1,10 @@
+syntax_errors.bminor:2:1: syntax error: expected ';' after the declaration of 'count', got identifier 'limit'
+syntax_errors.bminor:2:21: syntax error: expected expression, got ';'
+syntax_errors.bminor:3:33: syntax error: expected expression, got ','
+syntax_errors.bminor:4:36: syntax error: expected ')' to close the parameter list, got identifier 'b'
+syntax_errors.bminor:7:7: syntax error: expected ':' after the name 'total', got identifier 'int'
+syntax_errors.bminor:11:26: syntax error: expected ';' after the for condition, got ')'
+syntax_errors.bminor:12:13: syntax error: expected ';' after the print statement, got identifier 'i'
+syntax_errors.bminor:13:5: syntax error: 'else' without a matching 'if'
+syntax_errors.bminor:14:12: syntax error: function 'inner' cannot be declared inside another function, functions are only allowed at global scope
+syntax_errors.bminor:16:1: syntax error: expected ';' after the return statement, got '}'

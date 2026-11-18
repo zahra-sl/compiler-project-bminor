@@ -1,0 +1,1 @@
+missing_brace.bminor:7:1: syntax error: expected '}' to close the body of function 'main' that starts at 1:29, got end of file

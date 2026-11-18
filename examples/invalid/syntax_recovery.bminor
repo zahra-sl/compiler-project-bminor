@@ -1,0 +1,9 @@
+main: function integer () = {
+    x: integer = ;
+    y: integer = 42;
+    if (y > 0
+    {
+        return y;
+    }
+    return 0;
+}

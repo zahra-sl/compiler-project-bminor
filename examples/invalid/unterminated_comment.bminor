@@ -1,0 +1,6 @@
+main: function integer () = {
+    return 0;
+}
+
+/* this comment is never closed
+other: integer = 1;

@@ -59,9 +59,11 @@ add_executable(bminor_tests
     tests/AnsiRendererTests.cpp
     tests/HtmlRendererTests.cpp
     tests/ApplicationTests.cpp
+    tests/ExampleTests.cpp
 )
 target_link_libraries(bminor_tests PRIVATE bminor_core)
 target_include_directories(bminor_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+target_compile_definitions(bminor_tests PRIVATE BMINOR_EXAMPLES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/examples")
 
 if(WIN32)
     foreach(program bminor bminor_tests)
@@ -74,3 +76,41 @@ if(WIN32)
 endif()
 
 add_test(NAME unit_tests COMMAND bminor_tests)
+
+set(EXAMPLE_OUTPUT_DIR ${CMAKE_CURRENT_BINARY_DIR}/example_output)
+file(MAKE_DIRECTORY ${EXAMPLE_OUTPUT_DIR})
+foreach(group valid invalid)
+    if(group STREQUAL "valid")
+        set(expected_status 0)
+    else()
+        set(expected_status 1)
+    endif()
+    file(GLOB example_files RELATIVE ${CMAKE_CURRENT_SOURCE_DIR}/examples/${group}
+         ${CMAKE_CURRENT_SOURCE_DIR}/examples/${group}/*.bminor)
+    foreach(example ${example_files})
+        add_test(NAME cli_${group}_${example}
+                 COMMAND ${CMAKE_COMMAND}
+                         -DBMINOR=$<TARGET_FILE:bminor>
+                         -DDIR=${CMAKE_CURRENT_SOURCE_DIR}/examples/${group}
+                         -DFILE=${example}
+                         -DOUTPUT_DIR=${EXAMPLE_OUTPUT_DIR}
+                         -DEXPECTED_STATUS=${expected_status}
+                         -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/cli/RunExample.cmake)
+    endforeach()
+endforeach()
+
+set(SAMPLE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/samples)
+add_custom_target(samples
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${SAMPLE_DIR}
+    COMMAND $<TARGET_FILE:bminor> --html factorial.bminor -o ${SAMPLE_DIR}/factorial.html
+    COMMAND $<TARGET_FILE:bminor> --html bubble_sort.bminor -o ${SAMPLE_DIR}/bubble_sort.html
+    COMMAND $<TARGET_FILE:bminor> --ansi factorial.bminor -o ${SAMPLE_DIR}/factorial.ansi.txt
+    COMMAND $<TARGET_FILE:bminor> --tokens factorial.bminor -o ${SAMPLE_DIR}/factorial.tokens.txt
+    COMMAND $<TARGET_FILE:bminor> --ast factorial.bminor -o ${SAMPLE_DIR}/factorial.ast.txt
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/examples/valid
+    COMMAND ${CMAKE_COMMAND} -E chdir ${CMAKE_CURRENT_SOURCE_DIR}/examples/invalid
+            $<TARGET_FILE:bminor> --html syntax_errors.bminor -o ${SAMPLE_DIR}/syntax_errors.html || ${CMAKE_COMMAND} -E true
+    COMMAND ${CMAKE_COMMAND} -E chdir ${CMAKE_CURRENT_SOURCE_DIR}/examples/invalid
+            $<TARGET_FILE:bminor> --html lexical_errors.bminor -o ${SAMPLE_DIR}/lexical_errors.html || ${CMAKE_COMMAND} -E true
+    DEPENDS bminor
+    VERBATIM)

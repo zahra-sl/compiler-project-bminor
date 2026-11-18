@@ -164,6 +164,17 @@ TEST_CASE(recovery_lexical_and_syntax_errors_together) {
     CHECK_EQ(result.program->declarations[2]->name, std::string("w"));
 }
 
+TEST_CASE(recovery_no_syntax_error_right_after_an_invalid_character) {
+    const FrontEndResult result = parseText("both: boolean = true & false;\nz: integer = 1 # 2;\nok: integer = 3;\n");
+    CHECK_EQ(result.diagnostics.count(DiagnosticKind::Lexical), static_cast<std::size_t>(2));
+    CHECK_EQ(result.diagnostics.count(DiagnosticKind::Syntax), static_cast<std::size_t>(0));
+    REQUIRE(!result.program->declarations.empty());
+    CHECK_EQ(result.program->declarations.back()->name, std::string("ok"));
+
+    const FrontEndResult unrelated = parseText("a: integer = 1 @;\nb: integer = ;\n");
+    CHECK_EQ(unrelated.diagnostics.count(DiagnosticKind::Syntax), static_cast<std::size_t>(1));
+}
+
 TEST_CASE(recovery_broken_char_literals_do_not_cascade) {
     const FrontEndResult result = parseText("f: function void () = {\n"
                                             "    a: char = '';\n"

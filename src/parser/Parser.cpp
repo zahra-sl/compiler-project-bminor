@@ -42,27 +42,34 @@ Parser::NestingGuard::~NestingGuard() {
 }
 
 Parser::Parser(const std::vector<Token>& tokens, Diagnostics& diagnostics) : diagnostics_(diagnostics) {
+    bool droppedInvalidToken = false;
+    auto keep = [this, &droppedInvalidToken](const Token& token) {
+        tokens_.push_back(token);
+        followsDroppedToken_.push_back(droppedInvalidToken);
+        droppedInvalidToken = false;
+    };
     for (const Token& token : tokens) {
         if (isComment(token.kind) || token.kind == TokenKind::EndOfFile) {
             continue;
         }
         if (token.kind == TokenKind::Invalid) {
             if (token.lexeme.empty() || (token.lexeme[0] != '"' && token.lexeme[0] != '\'')) {
+                droppedInvalidToken = true;
                 continue;
             }
             Token repaired = token;
             repaired.kind = token.lexeme[0] == '"' ? TokenKind::StringLiteral : TokenKind::CharLiteral;
-            tokens_.push_back(repaired);
+            keep(repaired);
             continue;
         }
-        tokens_.push_back(token);
+        keep(token);
     }
     Token endOfFile;
     endOfFile.kind = TokenKind::EndOfFile;
     if (!tokens.empty() && tokens.back().kind == TokenKind::EndOfFile) {
         endOfFile = tokens.back();
     }
-    tokens_.push_back(endOfFile);
+    keep(endOfFile);
 }
 
 const Token& Parser::peek(std::size_t ahead) const {
@@ -219,6 +226,12 @@ void Parser::reportAt(const Token& token, const std::string& message) {
         return;
     }
     lastErrorOffset_ = token.location.offset;
+    if (&token >= tokens_.data() && &token < tokens_.data() + tokens_.size()) {
+        const std::size_t index = static_cast<std::size_t>(&token - tokens_.data());
+        if (followsDroppedToken_[index]) {
+            return;
+        }
+    }
     diagnostics_.report(DiagnosticKind::Syntax, token.location, message);
 }
 

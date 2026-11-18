@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>syntax_errors.bminor</title>
+<style>
+:root {
+  color-scheme: dark;
+  --background: #1e1f24;
+  --panel: #26282f;
+  --border: #3a3d46;
+  --text: #d7dae0;
+  --muted: #7f848e;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px;
+  background: var(--background);
+  color: var(--text);
+  font-family: "Segoe UI", Arial, sans-serif;
+}
+h1 { font-size: 18px; font-weight: 600; margin: 0 0 12px; }
+h2 { font-size: 15px; font-weight: 600; margin: 24px 0 8px; }
+.source {
+  display: flex;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+  overflow-x: auto;
+}
+pre {
+  margin: 0;
+  padding: 12px 16px;
+  font-family: Consolas, "Cascadia Mono", "DejaVu Sans Mono", monospace;
+  font-size: 14px;
+  line-height: 1.5;
+  tab-size: 4;
+}
+pre.gutter {
+  color: var(--muted);
+  text-align: right;
+  border-right: 1px solid var(--border);
+  user-select: none;
+}
+pre.code { flex: 1; }
+.kw { color: #5c9cf5; font-weight: bold; }
+.type { color: #4ec9b0; }
+.var { color: #e6e6e6; }
+.fn { color: #e5c07b; }
+.decl { font-weight: bold; }
+.lit.num, .lit.bool { color: #f0a35e; }
+.lit.str, .lit.chr { color: #98c379; }
+.op { color: #bfc4cc; }
+.punc { color: #8b919c; }
+.com { color: var(--muted); font-style: italic; }
+.ident { color: var(--text); }
+.invalid { color: #f05b5b; }
+.err {
+  color: #f05b5b;
+  text-decoration: underline wavy #f05b5b;
+  text-underline-offset: 3px;
+}
+ul.diagnostics { margin: 0; padding-left: 20px; font-family: Consolas, monospace; font-size: 13px; }
+ul.diagnostics li { margin: 4px 0; color: #f0a0a0; }
+p.clean { color: #98c379; margin: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 16px; font-family: Consolas, monospace; font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>syntax_errors.bminor</h1>
+<div class="source">
+<pre class="gutter" aria-hidden="true">
+1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16</pre>
+<pre class="code">
+<span class="var decl">count</span><span class="punc">:</span> <span class="type">integer</span> <span class="op">=</span> <span class="lit num">10</span>
+<span class="ident err" title="syntax_errors.bminor:2:1: syntax error: expected &#39;;&#39; after the declaration of &#39;count&#39;, got identifier &#39;limit&#39;">limit</span><span class="punc">:</span> <span class="type">integer</span> <span class="op">=</span> <span class="lit num">3</span> <span class="op">+</span><span class="punc err" title="syntax_errors.bminor:2:21: syntax error: expected expression, got &#39;;&#39;">;</span>
+<span class="ident">values</span><span class="punc">:</span> <span class="kw">array</span> <span class="punc">[</span><span class="lit num">3</span><span class="punc">]</span> <span class="type">integer</span> <span class="op">=</span> <span class="punc">{</span><span class="lit num">1</span><span class="punc">,</span> <span class="punc err" title="syntax_errors.bminor:3:33: syntax error: expected expression, got &#39;,&#39;">,</span> <span class="lit num">3</span><span class="punc">}</span><span class="punc">;</span>
+<span class="ident">bad</span><span class="punc">:</span> <span class="kw">function</span> <span class="type">integer</span> <span class="punc">(</span> <span class="ident">a</span><span class="punc">:</span> <span class="type">integer</span> <span class="ident err" title="syntax_errors.bminor:4:36: syntax error: expected &#39;)&#39; to close the parameter list, got identifier &#39;b&#39;">b</span><span class="punc">:</span> <span class="type">integer</span> <span class="punc">)</span> <span class="op">=</span> <span class="punc">{</span>
+    <span class="kw">return</span> <span class="ident">a</span><span class="punc">;</span>
+<span class="punc">}</span>
+<span class="ident">total</span> <span class="ident err" title="syntax_errors.bminor:7:7: syntax error: expected &#39;:&#39; after the name &#39;total&#39;, got identifier &#39;int&#39;">int</span><span class="punc">;</span>
+
+<span class="fn decl">main</span><span class="punc">:</span> <span class="kw">function</span> <span class="type">integer</span> <span class="punc">(</span><span class="punc">)</span> <span class="op">=</span> <span class="punc">{</span>
+    <span class="var decl">i</span><span class="punc">:</span> <span class="type">integer</span> <span class="op">=</span> <span class="lit num">0</span><span class="punc">;</span>
+    <span class="kw">for</span> <span class="punc">(</span><span class="ident">i</span> <span class="op">=</span> <span class="lit num">0</span><span class="punc">;</span> <span class="ident">i</span> <span class="op">&lt;</span> <span class="ident">count</span><span class="punc err" title="syntax_errors.bminor:11:26: syntax error: expected &#39;;&#39; after the for condition, got &#39;)&#39;">)</span> <span class="ident">i</span><span class="op">++</span><span class="punc">;</span>
+    <span class="kw">print</span> <span class="ident">i</span> <span class="ident err" title="syntax_errors.bminor:12:13: syntax error: expected &#39;;&#39; after the print statement, got identifier &#39;i&#39;">i</span><span class="punc">;</span>
+    <span class="kw err" title="syntax_errors.bminor:13:5: syntax error: &#39;else&#39; without a matching &#39;if&#39;">else</span> <span class="kw">return</span> <span class="lit num">1</span><span class="punc">;</span>
+    <span class="fn decl">inner</span><span class="punc">:</span> <span class="kw err" title="syntax_errors.bminor:14:12: syntax error: function &#39;inner&#39; cannot be declared inside another function, functions are only allowed at global scope">function</span> <span class="type">void</span> <span class="punc">(</span><span class="punc">)</span> <span class="op">=</span> <span class="punc">{</span> <span class="punc">}</span>
+    <span class="kw">return</span> <span class="lit num">0</span>
+<span class="punc err" title="syntax_errors.bminor:16:1: syntax error: expected &#39;;&#39; after the return statement, got &#39;}&#39;">}</span>
+</pre>
+</div>
+<h2>Diagnostics</h2>
+<ul class="diagnostics">
+<li>syntax_errors.bminor:2:1: syntax error: expected &#39;;&#39; after the declaration of &#39;count&#39;, got identifier &#39;limit&#39;</li>
+<li>syntax_errors.bminor:2:21: syntax error: expected expression, got &#39;;&#39;</li>
+<li>syntax_errors.bminor:3:33: syntax error: expected expression, got &#39;,&#39;</li>
+<li>syntax_errors.bminor:4:36: syntax error: expected &#39;)&#39; to close the parameter list, got identifier &#39;b&#39;</li>
+<li>syntax_errors.bminor:7:7: syntax error: expected &#39;:&#39; after the name &#39;total&#39;, got identifier &#39;int&#39;</li>
+<li>syntax_errors.bminor:11:26: syntax error: expected &#39;;&#39; after the for condition, got &#39;)&#39;</li>
+<li>syntax_errors.bminor:12:13: syntax error: expected &#39;;&#39; after the print statement, got identifier &#39;i&#39;</li>
+<li>syntax_errors.bminor:13:5: syntax error: &#39;else&#39; without a matching &#39;if&#39;</li>
+<li>syntax_errors.bminor:14:12: syntax error: function &#39;inner&#39; cannot be declared inside another function, functions are only allowed at global scope</li>
+<li>syntax_errors.bminor:16:1: syntax error: expected &#39;;&#39; after the return statement, got &#39;}&#39;</li>
+</ul>
+<h2>Legend</h2>
+<div class="legend"><span class="kw">keyword</span><span class="type">type</span><span class="fn">function</span><span class="var">variable</span><span class="decl">declaration</span><span class="lit num">integer</span><span class="lit str">string and char</span><span class="lit bool">boolean</span><span class="op">operator</span><span class="com">comment</span><span class="err">error</span></div>
+</body>
+</html>

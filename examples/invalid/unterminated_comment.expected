@@ -1,0 +1,1 @@
+unterminated_comment.bminor:5:1: lexical error: unterminated block comment, the closing '*/' is missing

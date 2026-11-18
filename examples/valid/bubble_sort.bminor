@@ -1,0 +1,27 @@
+swap: function void ( a: array [] integer, i: integer, j: integer ) = {
+    temp: integer = a[i];
+    a[i] = a[j];
+    a[j] = temp;
+}
+
+sort: function void ( a: array [] integer, size: integer ) = {
+    i: integer;
+    j: integer;
+    for (i = 0; i < size - 1; i++) {
+        for (j = 0; j < size - 1 - i; j++) {
+            if (a[j] > a[j + 1]) swap(a, j, j + 1);
+        }
+    }
+}
+
+main: function integer () = {
+    data: array [8] integer = {29, 4, 17, 8, 42, 15, 1, 23};
+    i: integer;
+    sort(data, 8);
+    for (i = 0; i < 8; i++) {
+        print data[i];
+        if (i < 7) print ", ";
+    }
+    print "\n";
+    return 0;
+}

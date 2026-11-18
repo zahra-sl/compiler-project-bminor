@@ -1,0 +1,16 @@
+count: integer = 10
+limit: integer = 3 +;
+values: array [3] integer = {1, , 3};
+bad: function integer ( a: integer b: integer ) = {
+    return a;
+}
+total int;
+
+main: function integer () = {
+    i: integer = 0;
+    for (i = 0; i < count) i++;
+    print i i;
+    else return 1;
+    inner: function void () = { }
+    return 0
+}

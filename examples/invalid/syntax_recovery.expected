@@ -1,0 +1,2 @@
+syntax_recovery.bminor:2:18: syntax error: expected expression, got ';'
+syntax_recovery.bminor:5:5: syntax error: expected ')' after the if condition, got '{'
