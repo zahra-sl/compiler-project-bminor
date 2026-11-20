@@ -8,5 +8,6 @@
 /.idea/
 CMakeUserPresets.json
 *.pdf
+!docs/Phase1-Report.pdf
 *.zip
 ~$*
