@@ -108,7 +108,7 @@ You can view the ANSI file in a terminal with `cat`, or `type` on Windows, to se
 
 ## Documentation
 
-The complete grammar of the language in EBNF notation is in `docs/grammar.ebnf`. The full project report is a Word document in the `docs` folder. It covers the architecture, the formal definition of every token with regular expressions, the longest match and keyword priority rules, the grammar analysis with left recursion removal and FIRST and FOLLOW sets, the AST design, error recovery, syntax highlighting and the test results.
+The complete grammar of the language in EBNF notation is in `docs/grammar.ebnf`. The full project report is a PDF document in the `docs` folder. It covers the architecture, the formal definition of every token with regular expressions, the longest match and keyword priority rules, the grammar analysis with left recursion removal and FIRST and FOLLOW sets, the AST design, error recovery and syntax highlighting.
 
 ## Language decisions
 
